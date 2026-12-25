@@ -1,4 +1,3 @@
-@"
 node_modules/
 .next/
 .env
@@ -8,5 +7,6 @@ node_modules/
 coverage/
 dist/
 build/
+playwright-report/
+test-results/
 *.log
-"@ | Set-Content .gitignore

@@ -1,0 +1,108 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --background: #f7f6f2;
+  --foreground: #0e2233;
+  --card: #ffffff;
+  --card-foreground: #0e2233;
+  --primary: #0e2233;
+  --primary-foreground: #f7f6f2;
+  --secondary: #efece4;
+  --secondary-foreground: #0e2233;
+  --muted: #efece4;
+  --muted-foreground: #526270;
+  --accent: #e6f2f1;
+  --accent-foreground: #0b5d5c;
+  --teal: #0e7c7b;
+  --teal-soft: #e6f2f1;
+  --navy-deep: #091824;
+  --navy-muted: #1b344a;
+  --destructive: #9e2a2b;
+  --destructive-foreground: #ffffff;
+  --border: #e2e0d8;
+  --border-strong: #c9c6bb;
+  --input: #d5d2c8;
+  --ring: #0e7c7b;
+  --radius: 0.375rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-navy-deep: var(--navy-deep);
+  --color-navy-muted: var(--navy-muted);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-ibm-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+}
+
+html {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01" on, "cv01" on;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle engineering grid pattern evoking municipal water schematics */
+.civic-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(14, 34, 51, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 34, 51, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.civic-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(247, 246, 242, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(247, 246, 242, 0.055) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@keyframes subtle-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-subtle-rise {
+  animation: subtle-rise 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-subtle-rise {
+    animation: none;
+  }
+}

@@ -1,0 +1,317 @@
+import "server-only";
+
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { EVIDENCE_BUCKET } from "@/lib/domain/constants";
+import type {
+  ActivityLogRecord,
+  ComplaintEvidenceRecord,
+  ComplaintSummaryRecord,
+  ComplaintUpdateRecord,
+  TechnicianProfileRecord,
+  WaterPointRecord,
+} from "@/lib/domain/types";
+
+export interface DataResult<T> {
+  data: T;
+  schemaMissing: boolean;
+  error: string | null;
+}
+
+function isSchemaMissing(err: { code?: string } | null | undefined): boolean {
+  return err?.code === "PGRST205" || err?.code === "PGRST202" || err?.code === "42P01";
+}
+
+export async function getPublicWaterPointByIdentifier(identifier: string) {
+  try {
+    const supabase = createSupabasePublicClient();
+    const { data, error } = await supabase.rpc("get_public_water_point", {
+      p_identifier: identifier,
+    });
+    if (error) {
+      return {
+        data: null,
+        schemaMissing: isSchemaMissing(error),
+        error: error.message,
+      };
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    return {
+      data: (row ?? null) as {
+        id: string;
+        code: string;
+        name: string;
+        area: string;
+        address: string;
+        description: string | null;
+        status: string;
+      } | null,
+      schemaMissing: false,
+      error: null,
+    };
+  } catch {
+    return { data: null, schemaMissing: false, error: "Service unavailable." };
+  }
+}
+
+export async function listWaterPoints(): Promise<DataResult<WaterPointRecord[]>> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("water_points")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      return {
+        data: [],
+        schemaMissing: isSchemaMissing(error),
+        error: error.message,
+      };
+    }
+    return {
+      data: (data ?? []) as WaterPointRecord[],
+      schemaMissing: false,
+      error: null,
+    };
+  } catch {
+    return { data: [], schemaMissing: false, error: "Service unavailable." };
+  }
+}
+
+export async function getWaterPointById(
+  id: string
+): Promise<DataResult<WaterPointRecord | null>> {
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(id)) {
+    return { data: null, schemaMissing: false, error: null };
+  }
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("water_points")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) {
+      return {
+        data: null,
+        schemaMissing: isSchemaMissing(error),
+        error: error.message,
+      };
+    }
+    return {
+      data: (data ?? null) as WaterPointRecord | null,
+      schemaMissing: false,
+      error: null,
+    };
+  } catch {
+    return { data: null, schemaMissing: false, error: "Service unavailable." };
+  }
+}
+
+export async function listComplaintsByWaterPoint(
+  waterPointId: string
+): Promise<DataResult<ComplaintSummaryRecord[]>> {
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(waterPointId)) {
+    return { data: [], schemaMissing: false, error: null };
+  }
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("complaints")
+      .select(
+        "*, water_point:water_points(id, code, name, area, address, status)"
+      )
+      .eq("water_point_id", waterPointId)
+      .order("created_at", { ascending: false });
+    if (error) {
+      return {
+        data: [],
+        schemaMissing: isSchemaMissing(error),
+        error: error.message,
+      };
+    }
+    return {
+      data: (data ?? []) as unknown as ComplaintSummaryRecord[],
+      schemaMissing: false,
+      error: null,
+    };
+  } catch {
+    return { data: [], schemaMissing: false, error: "Service unavailable." };
+  }
+}
+
+export async function listComplaintsForManager(): Promise<
+  DataResult<ComplaintSummaryRecord[]>
+> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("complaints")
+      .select(
+        "*, water_point:water_points(id, code, name, area, address, status)"
+      )
+      .order("created_at", { ascending: false });
+    if (error) {
+      return {
+        data: [],
+        schemaMissing: isSchemaMissing(error),
+        error: error.message,
+      };
+    }
+    return {
+      data: (data ?? []) as unknown as ComplaintSummaryRecord[],
+      schemaMissing: false,
+      error: null,
+    };
+  } catch {
+    return { data: [], schemaMissing: false, error: "Service unavailable." };
+  }
+}
+
+export async function listComplaintsForTechnician(): Promise<
+  DataResult<ComplaintSummaryRecord[]>
+> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    // RLS restricts rows strictly to assigned_technician_id = auth.uid().
+    const { data, error } = await supabase
+      .from("complaints")
+      .select(
+        "*, water_point:water_points(id, code, name, area, address, status)"
+      )
+      .order("updated_at", { ascending: false });
+    if (error) {
+      return {
+        data: [],
+        schemaMissing: isSchemaMissing(error),
+        error: error.message,
+      };
+    }
+    return {
+      data: (data ?? []) as unknown as ComplaintSummaryRecord[],
+      schemaMissing: false,
+      error: null,
+    };
+  } catch {
+    return { data: [], schemaMissing: false, error: "Service unavailable." };
+  }
+}
+
+export async function listTechnicians(): Promise<TechnicianProfileRecord[]> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, role, created_at")
+      .eq("role", "technician")
+      .order("full_name", { ascending: true });
+    if (error || !data) return [];
+    return data as TechnicianProfileRecord[];
+  } catch {
+    return [];
+  }
+}
+
+export async function getComplaintDetail(complaintId: string) {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: complaint, error } = await supabase
+      .from("complaints")
+      .select(
+        "*, water_point:water_points(id, code, name, area, address, status)"
+      )
+      .eq("id", complaintId)
+      .maybeSingle();
+
+    if (error) {
+      return {
+        complaint: null,
+        updates: [] as ComplaintUpdateRecord[],
+        evidence: [] as ComplaintEvidenceRecord[],
+        activityLogs: [] as ActivityLogRecord[],
+        schemaMissing: isSchemaMissing(error),
+        error: error.message,
+      };
+    }
+    if (!complaint) {
+      return {
+        complaint: null,
+        updates: [] as ComplaintUpdateRecord[],
+        evidence: [] as ComplaintEvidenceRecord[],
+        activityLogs: [] as ActivityLogRecord[],
+        schemaMissing: false,
+        error: null,
+      };
+    }
+
+    const [updatesRes, evidenceRes, logsRes] = await Promise.all([
+      supabase
+        .from("complaint_updates")
+        .select("*")
+        .eq("complaint_id", complaintId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("complaint_evidence")
+        .select("*")
+        .eq("complaint_id", complaintId)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("activity_logs")
+        .select("*")
+        .eq("complaint_id", complaintId)
+        .order("created_at", { ascending: true }),
+    ]);
+
+    const rawEvidence = (evidenceRes.data ?? []) as ComplaintEvidenceRecord[];
+    // Generate short-lived (5-minute) signed URLs via caller's authenticated SSR client
+    const signedEvidence = await Promise.all(
+      rawEvidence.map(async (item) => {
+        const { data: signed } = await supabase.storage
+          .from(EVIDENCE_BUCKET)
+          .createSignedUrl(item.storage_path, 300);
+        return {
+          ...item,
+          signed_url: signed?.signedUrl ?? null,
+        };
+      })
+    );
+
+    return {
+      complaint: complaint as unknown as ComplaintSummaryRecord,
+      updates: (updatesRes.data ?? []) as ComplaintUpdateRecord[],
+      evidence: signedEvidence,
+      activityLogs: (logsRes.data ?? []) as ActivityLogRecord[],
+      schemaMissing: false,
+      error: null,
+    };
+  } catch {
+    return {
+      complaint: null,
+      updates: [] as ComplaintUpdateRecord[],
+      evidence: [] as ComplaintEvidenceRecord[],
+      activityLogs: [] as ActivityLogRecord[],
+      schemaMissing: false,
+      error: "Service unavailable.",
+    };
+  }
+}
+
+export async function listProfileNamesMap(): Promise<Record<string, string>> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.from("profiles").select("id, full_name");
+    const map: Record<string, string> = {};
+    for (const row of data ?? []) {
+      map[row.id] = row.full_name;
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
