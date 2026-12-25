@@ -6,7 +6,9 @@ test.describe("Paani Alert public and auth guard smoke tests", () => {
   }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: /Water maintenance, verified/i })
+      page.getByRole("heading", {
+        name: /Report Water Point Issues\. Help Keep Communities Connected\./i,
+      })
     ).toBeVisible();
 
     await page.getByRole("link", { name: /Track Report/i }).first().click();

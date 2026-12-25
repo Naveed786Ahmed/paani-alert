@@ -193,8 +193,36 @@ export async function listComplaintsForTechnician(): Promise<
         error: error.message,
       };
     }
+
+    const jobs = (data ?? []) as unknown as ComplaintSummaryRecord[];
+    if (jobs.length === 0) {
+      return { data: [], schemaMissing: false, error: null };
+    }
+
+    // Load active dispatch metadata under caller's RLS policy (technician sees own only).
+    const jobIds = jobs.map((j) => j.id);
+    const { data: assignments } = await supabase
+      .from("complaint_assignments")
+      .select("complaint_id, assigned_at, note")
+      .in("complaint_id", jobIds)
+      .eq("is_active", true);
+
+    const assignmentMap = new Map<
+      string,
+      { assigned_at: string; note: string | null }
+    >();
+    for (const a of assignments ?? []) {
+      assignmentMap.set(a.complaint_id, {
+        assigned_at: a.assigned_at,
+        note: a.note ?? null,
+      });
+    }
+
     return {
-      data: (data ?? []) as unknown as ComplaintSummaryRecord[],
+      data: jobs.map((j) => ({
+        ...j,
+        active_assignment: assignmentMap.get(j.id) ?? null,
+      })),
       schemaMissing: false,
       error: null,
     };
@@ -219,6 +247,20 @@ export async function listTechnicians(): Promise<TechnicianProfileRecord[]> {
 }
 
 export async function getComplaintDetail(complaintId: string) {
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(complaintId)) {
+    return {
+      complaint: null,
+      updates: [] as ComplaintUpdateRecord[],
+      evidence: [] as ComplaintEvidenceRecord[],
+      activityLogs: [] as ActivityLogRecord[],
+      activeAssignment: null as { assigned_at: string; note: string | null } | null,
+      schemaMissing: false,
+      error: null,
+    };
+  }
+
   try {
     const supabase = await createSupabaseServerClient();
     const { data: complaint, error } = await supabase
@@ -235,6 +277,7 @@ export async function getComplaintDetail(complaintId: string) {
         updates: [] as ComplaintUpdateRecord[],
         evidence: [] as ComplaintEvidenceRecord[],
         activityLogs: [] as ActivityLogRecord[],
+        activeAssignment: null as { assigned_at: string; note: string | null } | null,
         schemaMissing: isSchemaMissing(error),
         error: error.message,
       };
@@ -245,12 +288,13 @@ export async function getComplaintDetail(complaintId: string) {
         updates: [] as ComplaintUpdateRecord[],
         evidence: [] as ComplaintEvidenceRecord[],
         activityLogs: [] as ActivityLogRecord[],
+        activeAssignment: null as { assigned_at: string; note: string | null } | null,
         schemaMissing: false,
         error: null,
       };
     }
 
-    const [updatesRes, evidenceRes, logsRes] = await Promise.all([
+    const [updatesRes, evidenceRes, logsRes, assignmentRes] = await Promise.all([
       supabase
         .from("complaint_updates")
         .select("*")
@@ -266,6 +310,12 @@ export async function getComplaintDetail(complaintId: string) {
         .select("*")
         .eq("complaint_id", complaintId)
         .order("created_at", { ascending: true }),
+      supabase
+        .from("complaint_assignments")
+        .select("assigned_at, note")
+        .eq("complaint_id", complaintId)
+        .eq("is_active", true)
+        .maybeSingle(),
     ]);
 
     const rawEvidence = (evidenceRes.data ?? []) as ComplaintEvidenceRecord[];
@@ -282,11 +332,22 @@ export async function getComplaintDetail(complaintId: string) {
       })
     );
 
+    const activeAssignment = assignmentRes.data
+      ? {
+          assigned_at: String(assignmentRes.data.assigned_at),
+          note: (assignmentRes.data.note as string | null) ?? null,
+        }
+      : null;
+
     return {
-      complaint: complaint as unknown as ComplaintSummaryRecord,
+      complaint: {
+        ...(complaint as unknown as ComplaintSummaryRecord),
+        active_assignment: activeAssignment,
+      },
       updates: (updatesRes.data ?? []) as ComplaintUpdateRecord[],
       evidence: signedEvidence,
       activityLogs: (logsRes.data ?? []) as ActivityLogRecord[],
+      activeAssignment,
       schemaMissing: false,
       error: null,
     };
@@ -296,6 +357,7 @@ export async function getComplaintDetail(complaintId: string) {
       updates: [] as ComplaintUpdateRecord[],
       evidence: [] as ComplaintEvidenceRecord[],
       activityLogs: [] as ActivityLogRecord[],
+      activeAssignment: null as { assigned_at: string; note: string | null } | null,
       schemaMissing: false,
       error: "Service unavailable.",
     };

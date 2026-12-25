@@ -284,6 +284,11 @@ export function ManagerComplaintControls({
           className="space-y-3 rounded-[8px] border border-border bg-card p-4"
         >
           <input type="hidden" name="complaintId" value={complaint.id} />
+          <input
+            type="hidden"
+            name="isReassignment"
+            value={complaint.assigned_technician_id ? "true" : "false"}
+          />
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <UserCheck className="h-4 w-4 text-teal" />
             {complaint.assigned_technician_id

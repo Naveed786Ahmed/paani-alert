@@ -65,10 +65,22 @@ export default async function TechnicianJobDetailPage({
         <p className="text-xs text-muted-foreground">
           Reported {formatDateTime(job.created_at)} (
           {formatComplaintAge(job.created_at)})
+          {detail.activeAssignment
+            ? ` · Assigned ${formatDateTime(detail.activeAssignment.assigned_at)}`
+            : ""}
         </p>
       </div>
 
       <LifecycleStepper compact activeIndex={STEP_INDEX[job.status] ?? 2} />
+
+      {detail.activeAssignment?.note ? (
+        <div className="rounded-[6px] border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-foreground">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-primary">
+            Manager Dispatch Note
+          </p>
+          <p className="mt-1 text-sm">{detail.activeAssignment.note}</p>
+        </div>
+      ) : null}
 
       {/* Water Point & Reported Fault */}
       <section className="space-y-3 rounded-[10px] border border-border-strong bg-card p-5">

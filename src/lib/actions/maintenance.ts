@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireActionRole } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { EVIDENCE_BUCKET } from "@/lib/domain/constants";
@@ -15,6 +16,8 @@ import {
   resolutionSchema,
   technicianNoteSchema,
 } from "@/lib/domain/validation";
+
+const uuidSchema = z.uuid();
 
 export interface WorkflowActionState {
   error: string | null;
@@ -48,6 +51,8 @@ export async function assignTechnicianAction(
     return { error: parsed.error.issues[0]?.message ?? "Invalid assignment." };
   }
 
+  const isReassignment = formData.get("isReassignment") === "true";
+
   try {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.rpc("assign_complaint_technician", {
@@ -61,7 +66,10 @@ export async function assignTechnicianAction(
   }
 
   revalidateWorkflowPaths(parsed.data.complaintId);
-  return { error: null, success: "Technician assigned." };
+  return {
+    error: null,
+    success: isReassignment ? "Assignment updated." : "Technician assigned.",
+  };
 }
 
 export async function managerReviewAction(
@@ -71,11 +79,12 @@ export async function managerReviewAction(
   const guard = await requireActionRole("manager");
   if (!guard.ok) return { error: guard.message };
 
-  const complaintId = String(formData.get("complaintId") ?? "").trim();
+  const rawComplaintId = String(formData.get("complaintId") ?? "").trim();
+  const parsedId = uuidSchema.safeParse(rawComplaintId);
+  if (!parsedId.success) return { error: "Invalid complaint ID." };
+  const complaintId = parsedId.data;
+
   const action = String(formData.get("action") ?? "").trim();
-
-  if (!complaintId) return { error: "Missing complaint ID." };
-
   const supabase = await createSupabaseServerClient();
 
   try {
@@ -164,10 +173,12 @@ export async function technicianJobAction(
   const guard = await requireActionRole("technician");
   if (!guard.ok) return { error: guard.message };
 
-  const complaintId = String(formData.get("complaintId") ?? "").trim();
-  const action = String(formData.get("action") ?? "").trim();
-  if (!complaintId) return { error: "Missing job ID." };
+  const rawComplaintId = String(formData.get("complaintId") ?? "").trim();
+  const parsedId = uuidSchema.safeParse(rawComplaintId);
+  if (!parsedId.success) return { error: "Invalid job ID." };
+  const complaintId = parsedId.data;
 
+  const action = String(formData.get("action") ?? "").trim();
   const supabase = await createSupabaseServerClient();
 
   try {
@@ -263,7 +274,7 @@ export async function technicianJobAction(
         };
       }
 
-      // Optional photo attached at resolution time
+      // Optional photo attached at resolution time — fail loudly on upload/attach error.
       const rawFile = formData.get("photo");
       if (rawFile instanceof File && rawFile.size > 0) {
         const validation = await validatePhotoUpload(rawFile);
@@ -278,15 +289,29 @@ export async function technicianJobAction(
             contentType: validation.file.mimeType,
             upsert: false,
           });
-        if (!uploadError) {
-          await supabase.rpc("technician_update_job", {
+        if (uploadError) {
+          return {
+            error:
+              "Repair photo upload failed. Job was not marked resolved — please retry.",
+          };
+        }
+        const { error: attachError } = await supabase.rpc(
+          "technician_update_job",
+          {
             p_complaint_id: complaintId,
             p_action: "attach_evidence",
             p_note: null,
             p_storage_path: storagePath,
             p_mime_type: validation.file.mimeType,
             p_file_size: validation.file.sizeBytes,
-          });
+          }
+        );
+        if (attachError) {
+          return {
+            error:
+              attachError.message ||
+              "Could not attach repair evidence. Job was not marked resolved.",
+          };
         }
       }
 

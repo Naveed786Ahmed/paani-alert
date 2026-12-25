@@ -20,6 +20,17 @@ export interface WaterPointRecord {
   updated_at: string;
 }
 
+export interface ComplaintAssignmentRecord {
+  id: string;
+  complaint_id: string;
+  technician_id: string;
+  assigned_by: string;
+  note: string | null;
+  is_active: boolean;
+  assigned_at: string;
+  ended_at: string | null;
+}
+
 export interface ComplaintSummaryRecord {
   id: string;
   reference_code: string;
@@ -47,6 +58,10 @@ export interface ComplaintSummaryRecord {
     area: string;
     address: string;
     status: WaterPointStatus;
+  } | null;
+  active_assignment?: {
+    assigned_at: string;
+    note: string | null;
   } | null;
 }
 

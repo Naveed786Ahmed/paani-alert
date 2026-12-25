@@ -11,12 +11,18 @@ export default async function TechnicianDashboardPage() {
 
   return (
     <div className="animate-subtle-rise space-y-5">
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
-          <h1 className="font-serif text-[1.85rem] font-medium leading-tight tracking-[-0.02em] text-foreground">
-            Hi, {firstName}
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-teal">
+            Maintenance Workspace
+          </p>
+          <h1 className="font-serif text-[1.95rem] font-medium leading-tight tracking-[-0.015em] text-foreground">
+            My Assigned Jobs
           </h1>
-          <p className="text-sm text-muted-foreground">Assigned maintenance</p>
+          <p className="text-sm text-muted-foreground">
+            Welcome back, {firstName}. Only jobs assigned directly to you are
+            shown.
+          </p>
         </div>
 
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#b8d9d8] bg-teal-soft px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#0b5d5c]">

@@ -82,6 +82,9 @@ export default async function ManagerComplaintDetailPage({
               <strong className="font-medium text-foreground">
                 {assignedTechName}
               </strong>
+              {detail.activeAssignment
+                ? ` (assigned ${formatDateTime(detail.activeAssignment.assigned_at)})`
+                : ""}
             </p>
           </div>
         </div>
