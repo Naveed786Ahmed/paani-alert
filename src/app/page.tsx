@@ -205,13 +205,6 @@ export default function HomePage() {
         <section className="border-b border-border bg-background">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12 lg:py-16">
             <div className="animate-subtle-rise space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#b8d9d8] bg-teal-soft px-3 py-1 text-xs font-medium text-[#0b5d5c]">
-                <span
-                  className="h-1.5 w-1.5 rounded-full bg-teal"
-                  aria-hidden="true"
-                />
-                Community Water Point Maintenance
-              </div>
 
               <h1 className="font-serif text-[2.35rem] font-medium leading-[1.1] tracking-[-0.02em] text-foreground sm:text-[3.1rem] lg:text-[3.35rem]">
                 Report Water Point Issues. Help Keep Communities Connected.
