@@ -22,7 +22,7 @@ const MANAGER_NAV_ITEMS = [
   { href: "/manager", label: "Overview", icon: "overview", exact: true },
   { href: "/manager/water-points", label: "Water Points", icon: "water-points", exact: false },
   { href: "/manager/complaints", label: "Complaints", icon: "complaints", exact: false },
-  { href: "/manager/technicians", label: "Technicians", icon: "technicians", exact: false },
+  { href: "/manager/technicians", label: "Staff", icon: "technicians", exact: false },
   { href: "/manager/analytics", label: "Analytics", icon: "analytics", exact: false },
 ] as const;
 

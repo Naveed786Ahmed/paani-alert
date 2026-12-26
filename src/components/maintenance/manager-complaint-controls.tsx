@@ -34,9 +34,13 @@ const INITIAL: WorkflowActionState = { error: null };
 export function ManagerComplaintControls({
   complaint,
   technicians,
+  currentUserId,
+  repairEvidenceCount = 0,
 }: {
   complaint: ComplaintSummaryRecord;
   technicians: TechnicianProfileRecord[];
+  currentUserId: string;
+  repairEvidenceCount?: number;
 }) {
   const [assignState, assignFormAction, assignPending] = useActionState(
     assignTechnicianAction,
@@ -48,6 +52,7 @@ export function ManagerComplaintControls({
   );
   const [showRejectIntake, setShowRejectIntake] = useState(false);
   const [showRejectVerify, setShowRejectVerify] = useState(false);
+  const [rejectVerifyReason, setRejectVerifyReason] = useState("");
   const [showReopen, setShowReopen] = useState(false);
 
   const feedbackError = reviewState.error ?? assignState.error;
@@ -59,6 +64,9 @@ export function ManagerComplaintControls({
     complaint.status
   );
   const canVerify = complaint.status === "resolved";
+  const isSelfAssigned =
+    complaint.assigned_technician_id !== null &&
+    complaint.assigned_technician_id === currentUserId;
   const canReopen = ["resolved", "verified_closed", "rejected"].includes(
     complaint.status
   );
@@ -94,12 +102,38 @@ export function ManagerComplaintControls({
             Review the technician&apos;s resolution notes and evidence before
             approving closure.
           </p>
+
+          {repairEvidenceCount === 0 ? (
+            <div className="flex items-start gap-2 rounded-[6px] border border-[#e7d4a8] bg-[#faf3e3] px-3 py-2 text-[11px] text-[#6f4700]">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#b45309]" />
+              <span>
+                No repair evidence photo attached by the technician.
+              </span>
+            </div>
+          ) : null}
+
+          {isSelfAssigned ? (
+            <div className="rounded-[6px] border border-[#e6baba] bg-[#fbf1f1] px-3 py-2 text-[11px] text-destructive">
+              Self-verification is prohibited. Another manager must verify this
+              repair.
+            </div>
+          ) : null}
+
           <div className="flex flex-wrap gap-2">
             <form action={reviewFormAction}>
               <input type="hidden" name="complaintId" value={complaint.id} />
               <input type="hidden" name="action" value="approve_verification" />
-              <Button type="submit" variant="teal" size="sm" disabled={reviewPending}>
-                <CheckCircle2 className="h-4 w-4" />
+              <Button
+                type="submit"
+                variant="teal"
+                size="sm"
+                disabled={reviewPending || isSelfAssigned}
+              >
+                {reviewPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
                 Approve &amp; Close
               </Button>
             </form>
@@ -107,10 +141,11 @@ export function ManagerComplaintControls({
               type="button"
               variant="outline"
               size="sm"
+              disabled={reviewPending}
               onClick={() => setShowRejectVerify((v) => !v)}
             >
               <XCircle className="h-4 w-4 text-destructive" />
-              Reject Repair
+              Reject Verification
             </Button>
           </div>
 
@@ -124,8 +159,12 @@ export function ManagerComplaintControls({
               <Textarea
                 id="reject-verify-reason"
                 name="reason"
+                value={rejectVerifyReason}
+                onChange={(e) => setRejectVerifyReason(e.target.value)}
                 required
                 minLength={5}
+                maxLength={1000}
+                disabled={reviewPending}
                 placeholder="Explain why verification failed..."
                 className="min-h-[76px] text-xs"
               />
@@ -135,6 +174,9 @@ export function ManagerComplaintControls({
                 size="sm"
                 disabled={reviewPending}
               >
+                {reviewPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : null}
                 Confirm Rejection &amp; Reopen
               </Button>
             </form>

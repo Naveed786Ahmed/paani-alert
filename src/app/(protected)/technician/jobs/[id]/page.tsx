@@ -68,6 +68,12 @@ export default async function TechnicianJobDetailPage({
           {detail.activeAssignment
             ? ` · Assigned ${formatDateTime(detail.activeAssignment.assigned_at)}`
             : ""}
+          {job.resolved_at
+            ? ` · Resolved ${formatDateTime(job.resolved_at)}`
+            : ""}
+          {job.status === "verified_closed" && job.verified_at
+            ? ` · Verified / Closed ${formatDateTime(job.verified_at)}`
+            : ""}
         </p>
       </div>
 
@@ -113,10 +119,12 @@ export default async function TechnicianJobDetailPage({
           </p>
         </div>
 
-        {job.rejection_reason && job.status === "reopened" ? (
+        {job.rejection_reason &&
+        (job.status === "reopened" || job.status === "in_progress") ? (
           <div className="rounded-[6px] border border-[#e6baba] bg-[#fbf1f1] p-3">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-destructive">
-              Manager Feedback (Reopened)
+              Manager Verification Feedback{" "}
+              {job.status === "reopened" ? "(Reopened)" : "(Follow-Up Work)"}
             </p>
             <p className="mt-1 text-sm text-foreground">
               {job.rejection_reason}

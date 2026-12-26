@@ -42,7 +42,7 @@ const STATUS_STYLES: Record<
     wrap: "border-[#9bcac9] bg-[#d9eceb] text-[#084948]",
   },
   verified_closed: {
-    label: "Verified",
+    label: COMPLAINT_STATUS_LABELS.verified_closed,
     dot: "bg-white",
     wrap: "border-teal bg-teal text-white",
   },

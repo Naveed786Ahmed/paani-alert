@@ -301,3 +301,33 @@ All major F01 product decisions are now resolved. Remaining implementation-level
 2. **Session cookie/SSR library details and token refresh behavior:** Exact `@supabase/ssr` setup, cookie flags, and Next.js request-layer integration to be specified in `plan.md`.
 3. **Technician visibility of own-job audit notes & manager display names (F04/F05):** Confirm during F04/F05 spec design whether technicians need to see a manager's display name on assignment/verification notes; if yes, expose only that minimal display name via controlled server query/view without relaxing `profiles` RLS.
 4. **Operational data-sharing details with Saylani (non-blocking for F01):** Real staff emails/accounts, equipment procedures, and organizational deployment approvals remain unverified per [client-brief.md](../../client-brief.md) §11 and must not be assumed.
+
+---
+
+## 13. Approved Refinement: Manager-Controlled Technician Onboarding
+
+**Status:** Implemented (live invite email delivery pending Product Owner Supabase configuration)
+
+### 13.1 Purpose & Scope
+Allows authenticated **Managers** to invite new **Technicians** from `/manager/technicians` (sidebar label: **Staff**) without modifying existing login, role guards, proxy behavior, or `public.profiles` RLS policies.
+
+### 13.2 Manager Invitation Workflow
+1. Manager opens `/manager/technicians` (`requireManager()` enforced server-side).
+2. Manager opens **Add Technician** and submits Full Name and Email.
+3. `inviteTechnicianAction` verifies `requireActionRole("manager")`, validates fields with Zod, checks duplicate emails, calls `inviteUserByEmail()` via the server-only Admin client (`src/lib/supabase/admin.ts`), and inserts the authoritative `public.profiles` row strictly with `role: "technician"`.
+4. Any client-submitted `role` field is ignored. Authorization role is never written into `user_metadata`.
+5. If inserting `public.profiles` fails after Auth account creation, the server deletes the newly invited Auth account via `deleteUser()` to avoid orphan users.
+
+### 13.3 Technician Activation Workflow
+1. Invited Technician clicks the Supabase email link pointing to `/auth/confirm?token_hash=...&type=invite&next=/auth/set-password`.
+2. `/auth/confirm` verifies the token via `verifyOtp` (or `exchangeCodeForSession` if a `code` param is present) and redirects only to allowlisted internal paths.
+3. `/auth/set-password` verifies the active session via `auth.getUser()`, validates password strength and confirmation (`setPasswordSchema`), confirms a valid `public.profiles` row exists, updates the password, and redirects to `/technician`.
+4. Technicians cannot access `/manager/technicians`, invite staff, or modify any `profiles.role`.
+
+### 13.4 Required Supabase Configuration (Not Yet Set in `.env.local`)
+- Add `SUPABASE_SERVICE_ROLE_KEY` (server-only, never `NEXT_PUBLIC_*`) to `.env.local`.
+- Optionally add `NEXT_PUBLIC_APP_URL` to `.env.local` for canonical invite redirect URLs.
+- Add `<app-origin>/auth/confirm` to **Supabase Dashboard → Authentication → URL Configuration → Redirect URLs**.
+- Because `inviteUserByEmail()` does not use PKCE, configure the **Invite user** email template link as:  
+  `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/auth/set-password`
+- If `SUPABASE_SERVICE_ROLE_KEY` is absent, the UI displays a truthful setup notice, disables invitation submission, and shows profile-only directory rows without faking invitation success.

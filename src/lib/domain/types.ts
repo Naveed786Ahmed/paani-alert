@@ -63,6 +63,8 @@ export interface ComplaintSummaryRecord {
     assigned_at: string;
     note: string | null;
   } | null;
+  fault_photo_count?: number;
+  repair_evidence_count?: number;
 }
 
 export interface ComplaintUpdateRecord {

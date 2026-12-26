@@ -145,3 +145,30 @@ export const resolutionSchema = z.object({
     .min(5, "Describe the work performed (at least 5 characters).")
     .max(1500, "Resolution note must be under 1500 characters."),
 });
+
+export const inviteTechnicianSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters.")
+    .max(120, "Full name must be under 120 characters."),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email address is required.")
+    .transform((value) => value.toLowerCase())
+    .pipe(z.email("Enter a valid email address.")),
+});
+
+export const setPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters.")
+      .max(128, "Password must be under 128 characters."),
+    confirmPassword: z.string().min(1, "Please confirm your password."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match.",
+    path: ["confirmPassword"],
+  });

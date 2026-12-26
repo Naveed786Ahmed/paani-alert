@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { WaterPointLocationPicker } from "./water-point-location-picker";
 
 interface WaterPointFormProps {
   action: (
@@ -316,6 +317,16 @@ export function WaterPointForm({
             ) : null}
           </div>
         </div>
+
+        <WaterPointLocationPicker
+          latitude={latitude}
+          longitude={longitude}
+          disabled={isPending}
+          onSelect={(lat, lng) => {
+            setLatitude(lat);
+            setLongitude(lng);
+          }}
+        />
       </fieldset>
 
       <div className="space-y-1.5">

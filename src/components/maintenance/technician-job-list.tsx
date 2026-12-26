@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   CalendarClock,
   CheckCircle2,
@@ -191,6 +192,21 @@ export function TechnicianJobList({
                       {job.description}
                     </p>
                   </div>
+
+                  {job.status === "reopened" && job.rejection_reason ? (
+                    <div className="flex items-start gap-2 rounded-[6px] border border-[#e6baba] bg-[#fbf1f1] px-3 py-2 text-xs text-destructive">
+                      <AlertTriangle
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="line-clamp-2">
+                        <strong className="font-semibold">
+                          Verification rejected:
+                        </strong>{" "}
+                        {job.rejection_reason}
+                      </span>
+                    </div>
+                  ) : null}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
                     <span className="inline-flex items-center gap-1.5 text-muted-foreground">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MapPin, QrCode } from "lucide-react";
+import { ArrowLeft, CheckCircle2, MapPin, QrCode } from "lucide-react";
 import { requireManager } from "@/lib/auth/guards";
 import {
   getComplaintDetail,
@@ -36,7 +36,7 @@ export default async function ManagerComplaintDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireManager();
+  const { userId } = await requireManager();
   const { id } = await params;
 
   const [detail, technicians, profileNames] = await Promise.all([
@@ -56,6 +56,12 @@ export default async function ManagerComplaintDetailPage({
   const assignedTechName = c.assigned_technician_id
     ? profileNames[c.assigned_technician_id] ?? "Assigned Technician"
     : "Unassigned";
+  const verifierName = c.verified_by
+    ? profileNames[c.verified_by] ?? "Manager"
+    : null;
+  const repairEvidenceCount = detail.evidence.filter(
+    (item) => item.evidence_type === "repair_evidence"
+  ).length;
 
   return (
     <div className="animate-subtle-rise space-y-6">
@@ -85,6 +91,9 @@ export default async function ManagerComplaintDetailPage({
               {detail.activeAssignment
                 ? ` (assigned ${formatDateTime(detail.activeAssignment.assigned_at)})`
                 : ""}
+              {c.resolved_at
+                ? ` · Resolved ${formatDateTime(c.resolved_at)}`
+                : ""}
             </p>
           </div>
         </div>
@@ -92,6 +101,17 @@ export default async function ManagerComplaintDetailPage({
 
       {/* Visual lifecycle progress */}
       <LifecycleStepper compact activeIndex={activeStep} />
+
+      {c.status === "verified_closed" && c.verified_at ? (
+        <div className="flex items-start gap-2.5 rounded-[8px] border border-teal/35 bg-teal-soft/55 px-4 py-3 text-sm text-[#084948]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal" aria-hidden="true" />
+          <p>
+            <strong>Verified / Closed</strong>
+            {verifierName ? ` by ${verifierName}` : ""} on{" "}
+            {formatDateTime(c.verified_at)}.
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_360px] lg:items-start">
         <div className="space-y-5">
@@ -160,7 +180,10 @@ export default async function ManagerComplaintDetailPage({
             <h2 className="text-sm font-semibold text-foreground">
               Photos &amp; Repair Evidence
             </h2>
-            <EvidenceGallery evidence={detail.evidence} />
+            <EvidenceGallery
+              evidence={detail.evidence}
+              highlightMissingRepair={c.status === "resolved"}
+            />
           </section>
 
           {/* Notes */}
@@ -217,6 +240,8 @@ export default async function ManagerComplaintDetailPage({
           <ManagerComplaintControls
             complaint={c}
             technicians={technicians}
+            currentUserId={userId}
+            repairEvidenceCount={repairEvidenceCount}
           />
         </aside>
       </div>

@@ -47,7 +47,12 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { generateWaterPointCode } from "@/lib/domain/water-point-code";
-import { buildPublicReportUrl, generateQrPngBuffer, generateQrSvg } from "@/lib/qr";
+import {
+  buildPublicReportUrl,
+  generateQrPngBuffer,
+  generateQrSvg,
+  getAppBaseUrl,
+} from "@/lib/qr";
 import {
   createWaterPointAction,
   quickUpdateWaterPointStatusAction,
@@ -245,5 +250,45 @@ describe("F02 water point management", () => {
     expect(svgRes.headers.get("content-type")).toContain("image/svg+xml");
     expect(svgRes.headers.get("content-disposition")).toContain("WP-ABC234");
     expect(await svgRes.text()).toContain("<svg");
+  });
+
+  it("resolves QR base URL from NEXT_PUBLIC_APP_URL and never embeds localhost in production", async () => {
+    const prevAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const prevVercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const prevNodeEnv = process.env.NODE_ENV;
+    const mutableEnv = process.env as Record<string, string | undefined>;
+
+    try {
+      // 1. Explicit NEXT_PUBLIC_APP_URL always wins (origin normalized, trailing slash stripped)
+      mutableEnv.NEXT_PUBLIC_APP_URL = "https://paani-alert-nu.vercel.app/";
+      mutableEnv.NODE_ENV = "development";
+      delete mutableEnv.VERCEL_PROJECT_PRODUCTION_URL;
+      const explicitBase = await getAppBaseUrl();
+      expect(explicitBase).toBe("https://paani-alert-nu.vercel.app");
+      expect(buildPublicReportUrl(explicitBase, "WP-ABC234")).toBe(
+        "https://paani-alert-nu.vercel.app/report/WP-ABC234"
+      );
+
+      // 2. Production without NEXT_PUBLIC_APP_URL uses VERCEL_PROJECT_PRODUCTION_URL if present
+      delete mutableEnv.NEXT_PUBLIC_APP_URL;
+      mutableEnv.NODE_ENV = "production";
+      mutableEnv.VERCEL_PROJECT_PRODUCTION_URL = "paani-alert-nu.vercel.app";
+      expect(await getAppBaseUrl()).toBe("https://paani-alert-nu.vercel.app");
+
+      // 3. Production without env vars ignores localhost host header and uses deployed URL
+      delete mutableEnv.VERCEL_PROJECT_PRODUCTION_URL;
+      expect(await getAppBaseUrl()).toBe("https://paani-alert-nu.vercel.app");
+
+      // 4. Local development without configured URL falls back to localhost
+      mutableEnv.NODE_ENV = "development";
+      expect(await getAppBaseUrl()).toBe("http://localhost:3000");
+    } finally {
+      if (prevAppUrl === undefined) delete mutableEnv.NEXT_PUBLIC_APP_URL;
+      else mutableEnv.NEXT_PUBLIC_APP_URL = prevAppUrl;
+      if (prevVercelProd === undefined)
+        delete mutableEnv.VERCEL_PROJECT_PRODUCTION_URL;
+      else mutableEnv.VERCEL_PROJECT_PRODUCTION_URL = prevVercelProd;
+      mutableEnv.NODE_ENV = prevNodeEnv;
+    }
   });
 });

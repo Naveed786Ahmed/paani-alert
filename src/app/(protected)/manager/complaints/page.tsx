@@ -3,15 +3,30 @@ import {
   listComplaintsForManager,
   listProfileNamesMap,
 } from "@/lib/queries/data";
+import {
+  COMPLAINT_STATUSES,
+  type ComplaintStatus,
+} from "@/lib/domain/constants";
 import { ComplaintsTable } from "@/components/maintenance/complaints-table";
 import { SchemaSetupNotice } from "@/components/app/schema-setup-notice";
 
-export default async function ManagerComplaintsPage() {
+export default async function ManagerComplaintsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   await requireManager();
-  const [{ data: complaints, schemaMissing }, profileNames] = await Promise.all([
-    listComplaintsForManager(),
-    listProfileNamesMap(),
-  ]);
+  const [{ status }, { data: complaints, schemaMissing }, profileNames] =
+    await Promise.all([
+      searchParams,
+      listComplaintsForManager(),
+      listProfileNamesMap(),
+    ]);
+
+  const initialStatus =
+    status && COMPLAINT_STATUSES.includes(status as ComplaintStatus)
+      ? status
+      : "all";
 
   return (
     <div className="animate-subtle-rise space-y-5">
@@ -27,7 +42,11 @@ export default async function ManagerComplaintsPage() {
 
       {schemaMissing ? <SchemaSetupNotice /> : null}
 
-      <ComplaintsTable complaints={complaints} technicianNames={profileNames} />
+      <ComplaintsTable
+        complaints={complaints}
+        technicianNames={profileNames}
+        initialStatus={initialStatus}
+      />
     </div>
   );
 }

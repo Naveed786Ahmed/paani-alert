@@ -428,3 +428,29 @@ Keep UI clean, accessible, mobile-first, and built with Tailwind CSS + shadcn/ui
    - Querying `public.profiles` in middleware adds one fast PK lookup per protected page navigation. For the hackathon scale this is negligible and guarantees immediate role-mismatch/missing-profile cookie cleanup.
 7. **Test account hygiene:**
    - Ensure the temporary profile-less test user and any Playwright test credentials are stored only in untracked `.env.test` / environment variables and removed/kept disabled after testing.
+
+---
+
+## 12. Refinement Architecture: Manager-Controlled Technician Onboarding
+
+**Refinement:** Extends F01 without changing `public.profiles` schema, RLS policies, login, logout, or `src/proxy.ts`.
+
+### 12.1 Narrow Server-Only Admin Exception
+- `src/lib/supabase/admin.ts` includes `import "server-only"` and exports `SupabaseAdminConfigError`, `isSupabaseAdminConfigured()`, and `createSupabaseAdminClient()`.
+- It is the **only** file in `src/` permitted to reference `SUPABASE_SERVICE_ROLE_KEY`. This invariant is enforced by `tests/unit/no-service-role-leak.test.ts` (which also bans `NEXT_PUBLIC_*SERVICE/SECRET*`, client-component imports of `supabase/admin`, and `getSession(`).
+- Routine reads/writes continue using the caller's SSR Supabase client under RLS.
+
+### 12.2 Files Added / Updated
+| File | Responsibility |
+|---|---|
+| `src/lib/supabase/admin.ts` | Server-only Supabase Auth Admin client factory + typed `SupabaseAdminConfigError`. |
+| `src/lib/domain/validation.ts` | Adds `inviteTechnicianSchema` and `setPasswordSchema`. |
+| `src/lib/queries/staff.ts` | `listStaffDirectory()` reading `public.profiles` (`role = 'technician'`) under caller RLS, optionally enriching non-sensitive `email` and `activationStatus` (`active` / `pending` / `unknown`) when admin credentials are configured. |
+| `src/lib/actions/staff.ts` | `inviteTechnicianAction` (Manager guard, Zod, duplicate check, `inviteUserByEmail`, hardcoded `role: "technician"`, `deleteUser` rollback) and `setInvitedPasswordAction`. |
+| `src/app/auth/confirm/route.ts` | Handles invite link token verification (`verifyOtp` / `exchangeCodeForSession`) with allowlisted `next` redirects. |
+| `src/app/auth/set-password/page.tsx` + `src/components/auth/set-password-form.tsx` | Verified-session password setup page for newly invited Technicians. |
+| `src/components/staff/add-technician-panel.tsx` | Accessible Manager invitation form with no role selector, read-only role notice, loading/validation/success/error states. |
+| `src/app/(protected)/manager/technicians/page.tsx` | Staff Management directory showing Technician name, email, activation badge, workload counts, and truthful setup notice when admin key is absent. |
+| `src/components/auth/role-shell.tsx` | Updated sidebar/mobile nav label to `Staff` (route `/manager/technicians` preserved). |
+| `.env.example` | Documents commented placeholders for `SUPABASE_SERVICE_ROLE_KEY=` and `NEXT_PUBLIC_APP_URL=`. |
+| `tests/unit/technician-onboarding.test.ts` | Unit coverage for access control, validation, role spoofing, duplicates, failed invites, rollback, missing key, and password activation. |

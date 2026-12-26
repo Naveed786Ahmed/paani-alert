@@ -23,6 +23,7 @@ interface ComplaintsTableProps {
   complaints: ComplaintSummaryRecord[];
   technicianNames: Record<string, string>;
   compact?: boolean;
+  initialStatus?: string;
 }
 
 const QUICK_TABS = [
@@ -32,15 +33,18 @@ const QUICK_TABS = [
   { id: "assigned", label: "Assigned" },
   { id: "in_progress", label: "In Progress" },
   { id: "resolved", label: "Awaiting Verify" },
-  { id: "verified_closed", label: "Verified" },
+  { id: "reopened", label: "Reopened" },
+  { id: "verified_closed", label: "Verified / Closed" },
+  { id: "rejected", label: "Rejected" },
 ] as const;
 
 export function ComplaintsTable({
   complaints,
   technicianNames,
   compact = false,
+  initialStatus = "all",
 }: ComplaintsTableProps) {
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [query, setQuery] = useState("");

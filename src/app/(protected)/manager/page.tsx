@@ -13,18 +13,21 @@ import {
   listProfileNamesMap,
   listWaterPoints,
 } from "@/lib/queries/data";
+import { getAllTimeComplaintCountsByWaterPoint } from "@/lib/queries/analytics";
 import { StatTile } from "@/components/app/stat-tile";
 import { SchemaSetupNotice } from "@/components/app/schema-setup-notice";
 import { WaterPointsMap } from "@/components/maps/water-points-map";
 import { ComplaintsTable } from "@/components/maintenance/complaints-table";
+import { VerificationQueue } from "@/components/maintenance/verification-queue";
 import { Button } from "@/components/ui/button";
 
 export default async function ManagerDashboardPage() {
   const { profile } = await requireManager();
-  const [wpRes, cRes, profileNames] = await Promise.all([
+  const [wpRes, cRes, profileNames, complaintCounts] = await Promise.all([
     listWaterPoints(),
     listComplaintsForManager(),
     listProfileNamesMap(),
+    getAllTimeComplaintCountsByWaterPoint(),
   ]);
 
   const waterPoints = wpRes.data;
@@ -120,14 +123,27 @@ export default async function ManagerDashboardPage() {
               : `${maintenanceCount + nonOperationalCount} impacted`
           }
         />
-        <StatTile
-          label="Awaiting Verify"
-          value={schemaMissing ? null : awaitingVerification}
-          icon={CheckCircle2}
-          tone="teal"
-          meta={schemaMissing ? "Pending DB" : "Needs approval"}
-        />
+        <Link
+          href="/manager/complaints?status=resolved"
+          className="block rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <StatTile
+            label="Awaiting Verify"
+            value={schemaMissing ? null : awaitingVerification}
+            icon={CheckCircle2}
+            tone="teal"
+            meta={schemaMissing ? "Pending DB" : "Needs approval"}
+          />
+        </Link>
       </section>
+
+      {/* Pending Verification review section */}
+      {!schemaMissing ? (
+        <VerificationQueue
+          complaints={complaints}
+          technicianNames={profileNames}
+        />
+      ) : null}
 
       {/* Primary Control Center Grid: Queue + Interactive Map */}
       <div className="grid gap-5 xl:grid-cols-[1.4fr_0.9fr] xl:items-start">
@@ -156,7 +172,11 @@ export default async function ManagerDashboardPage() {
             </Link>
           </div>
           <div className="p-3">
-            <WaterPointsMap waterPoints={waterPoints} />
+            <WaterPointsMap
+              waterPoints={waterPoints}
+              complaintCounts={complaintCounts}
+              showFilters
+            />
           </div>
         </section>
       </div>

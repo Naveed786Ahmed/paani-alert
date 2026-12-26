@@ -117,7 +117,18 @@ export async function managerReviewAction(
         p_priority: null,
         p_reason: null,
       });
-      if (error) return { error: error.message };
+      if (error) {
+        if (
+          action === "approve_verification" &&
+          error.message.toLowerCase().includes("only resolved complaints")
+        ) {
+          return {
+            error:
+              "This complaint is no longer awaiting verification (it may have already been approved or rejected). Refresh to view the latest status.",
+          };
+        }
+        return { error: error.message };
+      }
       revalidateWorkflowPaths(complaintId);
       const msgs: Record<string, string> = {
         mark_under_review: "Moved to Under Review.",
@@ -149,7 +160,18 @@ export async function managerReviewAction(
         p_priority: null,
         p_reason: parsed.data.reason,
       });
-      if (error) return { error: error.message };
+      if (error) {
+        if (
+          action === "reject_verification" &&
+          error.message.toLowerCase().includes("only resolved complaints")
+        ) {
+          return {
+            error:
+              "This complaint is no longer awaiting verification (it may have already been approved or rejected). Refresh to view the latest status.",
+          };
+        }
+        return { error: error.message };
+      }
       revalidateWorkflowPaths(complaintId);
       const msgs: Record<string, string> = {
         reject_intake: "Complaint rejected with recorded reason.",

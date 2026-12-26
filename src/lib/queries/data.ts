@@ -164,8 +164,35 @@ export async function listComplaintsForManager(): Promise<
         error: error.message,
       };
     }
+    const rows = (data ?? []) as unknown as ComplaintSummaryRecord[];
+    if (rows.length === 0) {
+      return { data: [], schemaMissing: false, error: null };
+    }
+
+    // Batched evidence counts under manager RLS so Pending Verification flags missing photos honestly.
+    const complaintIds = rows.map((c) => c.id);
+    const { data: evRows } = await supabase
+      .from("complaint_evidence")
+      .select("complaint_id, evidence_type")
+      .in("complaint_id", complaintIds);
+
+    const faultCounts = new Map<string, number>();
+    const repairCounts = new Map<string, number>();
+    for (const ev of evRows ?? []) {
+      const cid = String(ev.complaint_id);
+      if (ev.evidence_type === "repair_evidence") {
+        repairCounts.set(cid, (repairCounts.get(cid) ?? 0) + 1);
+      } else {
+        faultCounts.set(cid, (faultCounts.get(cid) ?? 0) + 1);
+      }
+    }
+
     return {
-      data: (data ?? []) as unknown as ComplaintSummaryRecord[],
+      data: rows.map((c) => ({
+        ...c,
+        fault_photo_count: faultCounts.get(c.id) ?? 0,
+        repair_evidence_count: repairCounts.get(c.id) ?? 0,
+      })),
       schemaMissing: false,
       error: null,
     };

@@ -13,3 +13,4 @@
 - [x] **T08:** Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build` *(51/51 tests, exit 0 on all checks)*.
 - [ ] **T09:** Verify authenticated browser workflows for both Manager and Technician *(unauthenticated `307` redirects and live `anon` RPC `401/42501` blocks verified; live authenticated Manager/Technician UI testing pending Product Owner credentials in browser)*.
 - [x] **T10:** Deliver final F04 report and stop for Product Owner review before F05.
+- [x] **T11:** Document automatic integration with Manager-Controlled Technician Onboarding (`public.profiles where role = 'technician'`; no F04 lifecycle or RLS changes required).

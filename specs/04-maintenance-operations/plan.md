@@ -40,3 +40,6 @@ Live remote Supabase verification confirmed all required F04 tables and RPCs are
 - `src/app/(protected)/technician/jobs/page.tsx`
 - `src/app/(protected)/technician/jobs/[id]/page.tsx`
 - `src/app/(protected)/manager/complaints/[id]/page.tsx`
+
+## 4. Staff Onboarding Integration (Zero F04 Changes Required)
+`listTechnicians()` in `src/lib/queries/data.ts` reads `public.profiles` filtered by `role = 'technician'`. Technicians invited via F01's `/manager/technicians` Staff Management flow are inserted into `public.profiles` with hardcoded `role: "technician"`, so they appear automatically in F04's assignment and reassignment selectors without altering complaint RPCs or RLS.

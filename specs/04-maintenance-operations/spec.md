@@ -54,3 +54,8 @@ Implement the core maintenance operations workflow connecting **Managers** and *
 - **AC-11:** Technician cannot access another Technician's job, unassigned complaints, assign work, or verify/close complaints (enforced by server + RLS).
 - **AC-12:** Invalid UUIDs and invalid status transitions are rejected safely server-side.
 - **AC-13:** Existing F01, F02, and F03 behavior remains intact.
+
+---
+
+## 4. Integration Note: Manager-Controlled Technician Onboarding
+Newly invited Technicians created through `/manager/technicians` receive an authoritative `public.profiles` row with `role = 'technician'`. Because F04's `listTechnicians()` queries `public.profiles where role = 'technician'`, newly onboarded Technicians appear automatically in the assignment dropdown with no changes to the F04 lifecycle, assignment RPCs, or RLS policies. Each Technician continues to see only complaints assigned to their own authenticated user ID.

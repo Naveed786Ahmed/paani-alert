@@ -85,3 +85,16 @@
 - [ ] **T29:** Run Playwright E2E tests against the running app and manually verify banned/deleted user session rejection (`NT-16`).
 - [ ] **T30:** Run `tsc --noEmit`, ESLint, production `next build`, and review `git status` to ensure no secrets, `.env` files, or unrelated edits exist.
 - [ ] **T31:** Record actual test results, remove or disable the temporary profile-less test user if no longer needed, and mark F01 complete only after all checks pass.
+
+---
+
+## Part C: Manager-Controlled Technician Onboarding Refinement
+
+- [x] **R01:** Tighten `tests/unit/no-service-role-leak.test.ts` and write `tests/unit/technician-onboarding.test.ts` covering manager guard, validation, hardcoded `role: "technician"`, duplicate email, invite failure, `deleteUser` rollback, missing key error, and password activation.
+- [x] **R02:** Add server-only `src/lib/supabase/admin.ts` (`import "server-only"`, `SupabaseAdminConfigError`) and Zod schemas (`inviteTechnicianSchema`, `setPasswordSchema`).
+- [x] **R03:** Add `src/lib/queries/staff.ts` (`listStaffDirectory`) and `src/lib/actions/staff.ts` (`inviteTechnicianAction`, `setInvitedPasswordAction`).
+- [x] **R04:** Add invite activation routes/UI (`src/app/auth/confirm/route.ts`, `src/app/auth/set-password/page.tsx`, `src/components/auth/set-password-form.tsx`).
+- [x] **R05:** Add `src/components/staff/add-technician-panel.tsx`, upgrade `src/app/(protected)/manager/technicians/page.tsx`, update sidebar label in `src/components/auth/role-shell.tsx`, and document placeholders in `.env.example`.
+- [x] **R06:** Update F01 and F04 `spec.md`, `plan.md`, and `tasks.md`.
+- [x] **R07:** Run full automated verification (`npm test` 59/59, `npm run typecheck`, `npm run lint`, `npm run build` all exit `0`) and unauthenticated route redirect checks.
+- [ ] **R08:** Live email invite & activation verification *(pending Product Owner adding `SUPABASE_SERVICE_ROLE_KEY`, configuring Supabase Redirect URLs + Invite email template, and testing with a real email)*.
